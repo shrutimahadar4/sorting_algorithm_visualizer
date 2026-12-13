@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorting Algorithm Visualizer</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #111827;
+      --accent-hover: #374151;
+      --bar-default: #3b82f6;
+      --bar-compare: #f59e0b;
+      --bar-swap: #ef4444;
+      --bar-pivot: #8b5cf6;
+      --bar-sorted: #10b981;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.4;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .controls-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    select, input[type="number"] {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--text);
+    }
+
+    input[type="number"] {
+      width: 64px;
+      font-family: var(--mono);
+      text-align: center;
+    }
+
+    input[type="range"] {
+      accent-color: var(--text);
+      cursor: pointer;
+      width: 96px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    button.btn {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg);
+    }
+
+    button.btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    button.btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.btn.active-toggle {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    main {
+      flex: 1;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .stage-grid.compare {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 900px) {
+      .stage-grid.compare { grid-template-columns: 1fr; }
+      .btn-group { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rank-badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .rank-badge.first {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .rank-badge.second {
+      display: inline-block;
+      background: #f3f4f6;
+      color: #4b5563;
+      border: 1px solid #e5e7eb;
+    }
+
+    .metrics {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .metrics strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      background: var(--surface);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .complexity-pill {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 4px 0 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Sorting Algorithm Visualizer</h1>
+    </div>
+
+    <div class="segmented" id="modeToggle" role="tablist" aria-label="Mode">
+      <button type="button" class="active" data-mode="single">Single</button>
+      <button type="button" data-mode="compare">Compare (Race)</button>
+    </div>
+
+    <div class="segmented" id="styleToggle" role="tablist" aria-label="Visualizer Style">
+      <button type="button" class="active" data-style="balls">Number Balls</button>
+      <button type="button" data-style="bars">Bars</button>
+      <button type="button" data-style="tiles">Number Tiles</button>
+      <button type="button" data-style="dots">Scatter Dots</button>
+      <button type="button" data-style="radial">Radial</button>
+    </div>
+  </header>
+
+  <section class="controls-bar">
+    <div class="control-group">
+      <label for="sizeInput">Size</label>
+      <input type="number" id="sizeInput" min="5" max="150" value="24" />
+      <input type="range" id="sizeSlider" min="5" max="150" value="24" />
+    </div>
+
+    <div class="control-group">
+      <label for="patternSelect">Data</label>
+      <select id="patternSelect">
+        <option value="random">Random</option>
+        <option value="nearly">Nearly Sorted</option>
+        <option value="reversed">Reversed</option>
+        <option value="few">Few Unique</option>
+        <option value="pyramid">Pyramid</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="speedSlider">Speed</label>
+      <input type="range" id="speedSlider" min="1" max="100" value="65" />
+    </div>
+
+    <div class="btn-group">
+      <button type="button" class="btn primary" id="playBtn">Play</button>
+      <button type="button" class="btn" id="stepBtn">Step</button>
+      <button type="button" class="btn" id="resetBtn">Reset</button>
+      <button type="button" class="btn" id="soundBtn">Sound: Off</button>
+    </div>
+  </section>
+
+  <main>
+    <div class="stage-grid" id="stageGrid">
+      <!-- Panel 1 -->
+      <article class="card" id="panel0">
+        <div class="card-header">
+          <div class="card-title-row">
+            <select id="algoSelect0" aria-label="Algorithm 1"></select>
+            <span class="rank-badge" id="rank0"></span>
+          </div>
+          <div class="metrics">
+            <span>Cmp: <strong id="cmp0">0</strong></span>
+            <span>Writes: <strong id="swp0">0</strong></span>
+            <span>Time: <strong id="time0">0.00s</strong></span>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas0"></canvas></div>
+        <div class="card-footer">
+          <span id="status0">Ready</span>
+          <span class="complexity-pill" id="info0"></span>
+        </div>
+      </article>
+
+      <!-- Panel 2 (Compare Mode) -->
+      <article class="card" id="panel1" style="display:none;">
+        <div class="card-header">
+          <div class="card-title-row">
+            <select id="algoSelect1" aria-label="Algorithm 2"></select>
+            <span class="rank-badge" id="rank1"></span>
+          </div>
+          <div class="metrics">
+            <span>Cmp: <strong id="cmp1">0</strong></span>
+            <span>Writes: <strong id="swp1">0</strong></span>
+            <span>Time: <strong id="time1">0.00s</strong></span>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas1"></canvas></div>
+        <div class="card-footer">
+          <span id="status1">Ready</span>
+          <span class="complexity-pill" id="info1"></span>
+        </div>
+      </article>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="dot" style="background:var(--bar-default)"></span>Default</span>
+      <span class="legend-item"><span class="dot" style="background:var(--bar-compare)"></span>Comparing</span>
+      <span class="legend-item"><span class="dot" style="background:var(--bar-swap)"></span>Swapping / Writing</span>
+      <span class="legend-item"><span class="dot" style="background:var(--bar-pivot)"></span>Pivot / Key</span>
+      <span class="legend-item"><span class="dot" style="background:var(--bar-sorted)"></span>Sorted</span>
+    </div>
+  </main>
+
+  <script>
+    const ALGORITHMS = {
+      bubble: { name: "Bubble Sort", time: "O(n²)", space: "O(1)", stable: "Stable", gen: bubbleSort },
+      selection: { name: "Selection Sort", time: "O(n²)", space: "O(1)", stable: "Unstable", gen: selectionSort },
+      insertion: { name: "Insertion Sort", time: "O(n²)", space: "O(1)", stable: "Stable", gen: insertionSort },
+      merge: { name: "Merge Sort", time: "O(n log n)", space: "O(n)", stable: "Stable", gen: mergeSort },
+      quick: { name: "Quick Sort", time: "O(n log n)", space: "O(log n)", stable: "Unstable", gen: quickSort },
+      heap: { name: "Heap Sort", time: "O(n log n)", space: "O(1)", stable: "Unstable", gen: heapSort },
+      shell: { name: "Shell Sort", time: "O(n log² n)", space: "O(1)", stable: "Unstable", gen: shellSort },
+      cocktail: { name: "Cocktail Shaker", time: "O(n²)", space: "O(1)", stable: "Stable", gen: cocktailSort },
+      comb: { name: "Comb Sort", time: "O(n²)", space: "O(1)", stable: "Unstable", gen: combSort },
+      gnome: { name: "Gnome Sort", time: "O(n²)", space: "O(1)", stable: "Stable", gen: gnomeSort },
+      counting: { name: "Counting Sort", time: "O(n + k)", space: "O(k)", stable: "Stable", gen: countingSort },
+      radix: { name: "Radix Sort (LSD)", time: "O(d·(n+k))", space: "O(n + k)", stable: "Stable", gen: radixSort }
+    };
+
+    const COLORS = {
+      default: "#3b82f6",
+      compare: "#f59e0b",
+      swap: "#ef4444",
+      pivot: "#8b5cf6",
+      sorted: "#10b981"
+    };
+
+    let mode = "single";
+    let vizStyle = "balls";
+    let arraySize = 24;
+    let pattern = "random";
+    let speed = 65;
+    let isPlaying = false;
+    let soundEnabled = false;
+    let audioCtx = null;
+    let baseArray = [];
+    let finishCount = 0;
+    let animTimer = null;
+
+    const runners = [createRunner(0, "quick"), createRunner(1, "merge")];
+
+    function createRunner(id, defaultAlgo) {
+      return {
+        id,
+        algoKey: defaultAlgo,
+        arr: [],
+        gen: null,
+        comparing: [],
+        swapping: [],
+        pivot: [],
+        sorted: new Set(),
+        comparisons: 0,
+        writes: 0,
+        startTime: 0,
+        elapsed: 0,
+        done: false,
+        sweepIdx: -1,
+        status: "Ready"
+      };
+    }
+
+    // --- Sound Engine ---
+    function playTone(val, maxVal) {
+      if (!soundEnabled) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const freq = 220 + (val / Math.max(1, maxVal)) * 660;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.055);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.06);
+    }
+
+    // --- Data Generation ---
+    function generateArray(size, type) {
+      const arr = [];
+      for (let i = 1; i <= size; i++) arr.push(i);
+
+      if (type === "random") {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+      } else if (type === "reversed") {
+        arr.reverse();
+      } else if (type === "nearly") {
+        const swaps = Math.max(1, Math.floor(size * 0.12));
+        for (let s = 0; s < swaps; s++) {
+          const i = Math.floor(Math.random() * size);
+          const j = Math.min(size - 1, Math.max(0, i + (Math.random() < 0.5 ? -2 : 2)));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+      } else if (type === "few") {
+        const buckets = [Math.ceil(size * 0.2), Math.ceil(size * 0.4), Math.ceil(size * 0.6), Math.ceil(size * 0.8), size];
+        for (let i = 0; i < size; i++) arr[i] = buckets[Math.floor(Math.random() * buckets.length)];
+      } else if (type === "pyramid") {
+        const out = [];
+        for (let i = 1; i <= size; i += 2) out.push(i);
+        for (let i = size % 2 === 0 ? size : size - 1; i >= 2; i -= 2) out.push(i);
+        return out;
+      }
+      return arr;
+    }
+
+    // --- Sorting Generators ---
+    function* bubbleSort(a) {
+      const n = a.length;
+      for (let i = 0; i < n - 1; i++) {
+        let swapped = false;
+        for (let j = 0; j < n - i - 1; j++) {
+          yield { cmp: [j, j + 1], msg: `Comparing ${a[j]} and ${a[j + 1]}` };
+          if (a[j] > a[j + 1]) {
+            [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            swapped = true;
+            yield { swp: [j, j + 1], msg: `Swapping ${a[j + 1]} and ${a[j]}` };
+          }
+        }
+        yield { sorted: [n - 1 - i] };
+        if (!swapped) break;
+      }
+    }
+
+    function* selectionSort(a) {
+      const n = a.length;
+      for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+        for (let j = i + 1; j < n; j++) {
+          yield { cmp: [minIdx, j], pivot: [minIdx], msg: `Scanning for minimum (${a[minIdx]} vs ${a[j]})` };
+          if (a[j] < a[minIdx]) minIdx = j;
+        }
+        if (minIdx !== i) {
+          [a[i], a[minIdx]] = [a[minIdx], a[i]];
+          yield { swp: [i, minIdx], msg: `Placed ${a[i]} at index ${i}` };
+        }
+        yield { sorted: [i] };
+      }
+    }
+
+    function* insertionSort(a) {
+      const n = a.length;
+      for (let i = 1; i < n; i++) {
+        let key = a[i];
+        let j = i - 1;
+        yield { pivot: [i], msg: `Inserting key ${key}` };
+        while (j >= 0) {
+          yield { cmp: [j, j + 1], pivot: [i], msg: `Comparing ${a[j]} > ${key}` };
+          if (a[j] > key) {
+            a[j + 1] = a[j];
+            yield { swp: [j + 1], msg: `Shifting ${a[j]} right` };
+            j--;
+          } else break;
+        }
+        a[j + 1] = key;
+        yield { swp: [j + 1], msg: `Placed ${key} at index ${j + 1}` };
+      }
+    }
+
+    function* mergeSort(a, l = 0, r = a.length - 1) {
+      if (l >= r) return;
+      const m = Math.floor((l + r) / 2);
+      yield* mergeSort(a, l, m);
+      yield* mergeSort(a, m + 1, r);
+      const left = a.slice(l, m + 1);
+      const right = a.slice(m + 1, r + 1);
+      let i = 0, j = 0, k = l;
+      while (i < left.length && j < right.length) {
+        yield { cmp: [l + i, m + 1 + j], msg: `Merging ${left[i]} and ${right[j]}` };
+        if (left[i] <= right[j]) {
+          a[k] = left[i++];
+        } else {
+          a[k] = right[j++];
+        }
+        yield { swp: [k], msg: `Wrote ${a[k]} to index ${k}` };
+        k++;
+      }
+      while (i < left.length) {
+        a[k] = left[i++];
+        yield { swp: [k], msg: `Wrote ${a[k]} to index ${k}` };
+        k++;
+      }
+      while (j < right.length) {
+        a[k] = right[j++];
+        yield { swp: [k], msg: `Wrote ${a[k]} to index ${k}` };
+        k++;
+      }
+    }
+
+    function* quickSort(a, low = 0, high = a.length - 1) {
+      if (low < high) {
+        const pivotVal = a[high];
+        let i = low - 1;
+        for (let j = low; j < high; j++) {
+          yield { cmp: [j, high], pivot: [high], msg: `Comparing ${a[j]} with pivot ${pivotVal}` };
+          if (a[j] <= pivotVal) {
+            i++;
+            if (i !== j) {
+              [a[i], a[j]] = [a[j], a[i]];
+              yield { swp: [i, j], pivot: [high], msg: `Swapping ${a[i]} and ${a[j]}` };
+            }
+          }
+        }
+        if (i + 1 !== high) {
+          [a[i + 1], a[high]] = [a[high], a[i + 1]];
+          yield { swp: [i + 1, high], msg: `Pivot ${pivotVal} placed at ${i + 1}` };
+        }
+        const pi = i + 1;
+        yield { sorted: [pi] };
+        yield* quickSort(a, low, pi - 1);
+        yield* quickSort(a, pi + 1, high);
+      } else if (low === high) {
+        yield { sorted: [low] };
+      }
+    }
+
+    function* heapSort(a) {
+      const n = a.length;
+      function* heapify(size, i) {
+        let largest = i;
+        const l = 2 * i + 1;
+        const r = 2 * i + 2;
+        if (l < size) {
+          yield { cmp: [l, largest], pivot: [i], msg: `Heapify comparing ${a[l]} and ${a[largest]}` };
+          if (a[l] > a[largest]) largest = l;
+        }
+        if (r < size) {
+          yield { cmp: [r, largest], pivot: [i], msg: `Heapify comparing ${a[r]} and ${a[largest]}` };
+          if (a[r] > a[largest]) largest = r;
+        }
+        if (largest !== i) {
+          [a[i], a[largest]] = [a[largest], a[i]];
+          yield { swp: [i, largest], msg: `Swapping ${a[i]} and ${a[largest]}` };
+          yield* heapify(size, largest);
+        }
+      }
+      for (let i = Math.floor(n / 2) - 1; i >= 0; i--) yield* heapify(n, i);
+      for (let i = n - 1; i > 0; i--) {
+        [a[0], a[i]] = [a[i], a[0]];
+        yield { swp: [0, i], sorted: [i], msg: `Moved max ${a[i]} to end` };
+        yield* heapify(i, 0);
+      }
+    }
+
+    function* shellSort(a) {
+      const n = a.length;
+      for (let gap = Math.floor(n / 2); gap > 0; gap = Math.floor(gap / 2)) {
+        for (let i = gap; i < n; i++) {
+          let temp = a[i];
+          let j = i;
+          while (j >= gap) {
+            yield { cmp: [j - gap, j], pivot: [i], msg: `Gap ${gap}: comparing ${a[j - gap]} and ${temp}` };
+            if (a[j - gap] > temp) {
+              a[j] = a[j - gap];
+              yield { swp: [j], msg: `Shifted ${a[j]} by gap ${gap}` };
+              j -= gap;
+            } else break;
+          }
+          a[j] = temp;
+          yield { swp: [j], msg: `Placed ${temp} at index ${j}` };
+        }
+      }
+    }
+
+    function* cocktailSort(a) {
+      let start = 0, end = a.length - 1, swapped = true;
+      while (swapped) {
+        swapped = false;
+        for (let i = start; i < end; i++) {
+          yield { cmp: [i, i + 1], msg: `Forward pass: ${a[i]} vs ${a[i + 1]}` };
+          if (a[i] > a[i + 1]) {
+            [a[i], a[i + 1]] = [a[i + 1], a[i]];
+            swapped = true;
+            yield { swp: [i, i + 1], msg: `Swapped ${a[i]} and ${a[i + 1]}` };
+          }
+        }
+        yield { sorted: [end] };
+        if (!swapped) break;
+        swapped = false;
+        end--;
+        for (let i = end - 1; i >= start; i--) {
+          yield { cmp: [i, i + 1], msg: `Backward pass: ${a[i]} vs ${a[i + 1]}` };
+          if (a[i] > a[i + 1]) {
+            [a[i], a[i + 1]] = [a[i + 1], a[i]];
+            swapped = true;
+            yield { swp: [i, i + 1], msg: `Swapped ${a[i]} and ${a[i + 1]}` };
+          }
+        }
+        yield { sorted: [start] };
+        start++;
+      }
+    }
+
+    function* combSort(a) {
+      let gap = a.length;
+      const shrink = 1.3;
+      let sorted = false;
+      while (!sorted) {
+        gap = Math.floor(gap / shrink);
+        if (gap <= 1) { gap = 1; sorted = true; }
+        for (let i = 0; i + gap < a.length; i++) {
+          yield { cmp: [i, i + gap], msg: `Gap ${gap}: ${a[i]} vs ${a[i + gap]}` };
+          if (a[i] > a[i + gap]) {
+            [a[i], a[i + gap]] = [a[i + gap], a[i]];
+            sorted = false;
+            yield { swp: [i, i + gap], msg: `Swapped ${a[i]} and ${a[i + gap]}` };
+          }
+        }
+      }
+    }
+
+    function* gnomeSort(a) {
+      let i = 0;
+      while (i < a.length) {
+        if (i === 0) { i++; continue; }
+        yield { cmp: [i - 1, i], msg: `Comparing ${a[i - 1]} and ${a[i]}` };
+        if (a[i] >= a[i - 1]) {
+          i++;
+        } else {
+          [a[i], a[i - 1]] = [a[i - 1], a[i]];
+          yield { swp: [i - 1, i], msg: `Swapped ${a[i - 1]} and ${a[i]}` };
+          i--;
+        }
+      }
+    }
+
+    function* countingSort(a) {
+      const max = Math.max(...a);
+      const count = new Array(max + 1).fill(0);
+      for (let i = 0; i < a.length; i++) {
+        count[a[i]]++;
+        yield { cmp: [i], msg: `Counting value ${a[i]}` };
+      }
+      let idx = 0;
+      for (let val = 0; val <= max; val++) {
+        while (count[val]-- > 0) {
+          a[idx] = val;
+          yield { swp: [idx], sorted: [idx], msg: `Placing ${val} at index ${idx}` };
+          idx++;
+        }
+      }
+    }
+
+    function* radixSort(a) {
+      const max = Math.max(...a);
+      for (let exp = 1; Math.floor(max / exp) > 0; exp *= 10) {
+        const output = new Array(a.length);
+        const count = new Array(10).fill(0);
+        for (let i = 0; i < a.length; i++) {
+          count[Math.floor(a[i] / exp) % 10]++;
+          yield { cmp: [i], msg: `Digit ${exp}s: reading ${a[i]}` };
+        }
+        for (let i = 1; i < 10; i++) count[i] += count[i - 1];
+        for (let i = a.length - 1; i >= 0; i--) {
+          const d = Math.floor(a[i] / exp) % 10;
+          output[count[d] - 1] = a[i];
+          count[d]--;
+        }
+        for (let i = 0; i < a.length; i++) {
+          a[i] = output[i];
+          yield { swp: [i], msg: `Digit ${exp}s: wrote ${a[i]} to index ${i}` };
+        }
+      }
+    }
+
+    // --- Rendering ---
+    function getColor(r, idx) {
+      if (r.swapping.includes(idx)) return COLORS.swap;
+      if (r.comparing.includes(idx)) return COLORS.compare;
+      if (r.pivot.includes(idx)) return COLORS.pivot;
+      if (r.sorted.has(idx)) return COLORS.sorted;
+      return COLORS.default;
+    }
+
+    function drawRunner(r) {
+      const canvas = document.getElementById(`canvas${r.id}`);
+      const wrap = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const a = r.arr;
+      const n = a.length;
+      if (!n) return;
+      const maxVal = Math.max(...a, 1);
+      const pad = 20;
+
+      if (vizStyle === "bars") {
+        const usableW = w - pad * 2;
+        const usableH = h - pad * 2 - 14;
+        const step = usableW / n;
+        const barW = Math.max(2, step * 0.78);
+        for (let i = 0; i < n; i++) {
+          const bh = Math.max(4, (a[i] / maxVal) * usableH);
+          const x = pad + i * step + (step - barW) / 2;
+          const y = h - pad - bh;
+          ctx.fillStyle = getColor(r, i);
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, bh, Math.min(4, barW / 2));
+          ctx.fill();
+          if (n <= 28) {
+            ctx.fillStyle = "#6b7280";
+            ctx.font = `500 ${Math.min(11, Math.max(9, step * 0.45))}px ${getComputedStyle(document.body).getPropertyValue('--mono')}`;
+            ctx.textAlign = "center";
+            ctx.fillText(a[i], x + barW / 2, y - 5);
+          }
+        }
+      } else if (vizStyle === "balls") {
+        const usableW = w - pad * 2;
+        const usableH = h - pad * 2 - 24;
+        const step = usableW / n;
+        const radius = Math.max(3.5, Math.min(18, step * 0.42));
+        for (let i = 0; i < n; i++) {
+          const cx = pad + i * step + step / 2;
+          const cy = h - pad - radius - (a[i] / maxVal) * (usableH - radius * 2);
+          ctx.fillStyle = getColor(r, i);
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          if (radius >= 9) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `600 ${Math.min(12, Math.max(8, radius * 0.85))}px ${getComputedStyle(document.body).getPropertyValue('--mono')}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(a[i], cx, cy + 0.5);
+          }
+        }
+      } else if (vizStyle === "tiles") {
+        const cols = Math.ceil(Math.sqrt(n * (w / h)));
+        const rows = Math.ceil(n / cols);
+        const gap = n > 60 ? 4 : 8;
+        const tileW = (w - pad * 2 - gap * (cols - 1)) / cols;
+        const tileH = (h - pad * 2 - gap * (rows - 1)) / rows;
+        const size = Math.min(tileW, tileH, 68);
+        const totalW = cols * size + (cols - 1) * gap;
+        const totalH = rows * size + (rows - 1) * gap;
+        const startX = (w - totalW) / 2;
+        const startY = (h - totalH) / 2;
+        for (let i = 0; i < n; i++) {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const x = startX + col * (size + gap);
+          const y = startY + row * (size + gap);
+          ctx.fillStyle = getColor(r, i);
+          ctx.beginPath();
+          ctx.roundRect(x, y, size, size, Math.min(8, size * 0.18));
+          ctx.fill();
+          if (size >= 18) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `600 ${Math.min(15, Math.max(9, size * 0.36))}px ${getComputedStyle(document.body).getPropertyValue('--mono')}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(a[i], x + size / 2, y + size / 2 + 0.5);
+          }
+        }
+      } else if (vizStyle === "dots") {
+        const usableW = w - pad * 2;
+        const usableH = h - pad * 2;
+        const step = usableW / Math.max(1, n - 1);
+        const radius = Math.max(3, Math.min(7, 220 / n));
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const x = n === 1 ? w / 2 : pad + i * step;
+          const y = h - pad - (a[i] / maxVal) * usableH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        for (let i = 0; i < n; i++) {
+          const x = n === 1 ? w / 2 : pad + i * step;
+          const y = h - pad - (a[i] / maxVal) * usableH;
+          ctx.fillStyle = getColor(r, i);
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (vizStyle === "radial") {
+        const cx = w / 2;
+        const cy = h / 2;
+        const maxR = Math.min(w, h) / 2 - pad;
+        const innerR = maxR * 0.18;
+        const angleStep = (Math.PI * 2) / n;
+        for (let i = 0; i < n; i++) {
+          const angle = i * angleStep - Math.PI / 2;
+          const len = innerR + (a[i] / maxVal) * (maxR - innerR);
+          ctx.strokeStyle = getColor(r, i);
+          ctx.lineWidth = Math.max(2, Math.min(10, (Math.PI * 2 * innerR) / n * 1.4));
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+          ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function updateMetricsUI(r) {
+      document.getElementById(`cmp${r.id}`).textContent = r.comparisons;
+      document.getElementById(`swp${r.id}`).textContent = r.writes;
+      document.getElementById(`time${r.id}`).textContent = `${r.elapsed.toFixed(2)}s`;
+      document.getElementById(`status${r.id}`).textContent = r.status;
+    }
+
+    function updateAlgoInfo(r) {
+      const meta = ALGORITHMS[r.algoKey];
+      document.getElementById(`info${r.id}`).textContent = `Time ${meta.time} · Space ${meta.space} · ${meta.stable}`;
+    }
+
+    function resetAll(regen = true) {
+      stopLoop();
+      if (regen) baseArray = generateArray(arraySize, pattern);
+      finishCount = 0;
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      runners.forEach(r => {
+        r.arr = [...baseArray];
+        r.gen = ALGORITHMS[r.algoKey].gen(r.arr);
+        r.comparing = [];
+        r.swapping = [];
+        r.pivot = [];
+        r.sorted = new Set();
+        r.comparisons = 0;
+        r.writes = 0;
+        r.startTime = 0;
+        r.elapsed = 0;
+        r.done = false;
+        r.sweepIdx = -1;
+        r.status = "Ready";
+        const badge = document.getElementById(`rank${r.id}`);
+        badge.className = "rank-badge";
+        badge.textContent = "";
+        updateAlgoInfo(r);
+        updateMetricsUI(r);
+      });
+      activeRunners.forEach(drawRunner);
+      document.getElementById("playBtn").textContent = "Play";
+    }
+
+    function stepRunner(r) {
+      if (r.done) {
+        if (r.sweepIdx >= 0 && r.sweepIdx < r.arr.length) {
+          r.sorted.add(r.sweepIdx);
+          playTone(r.arr[r.sweepIdx], arraySize);
+          r.sweepIdx++;
+          drawRunner(r);
+          return true;
+        }
+        return false;
+      }
+
+      if (!r.startTime) r.startTime = performance.now();
+      const res = r.gen.next();
+      r.elapsed = (performance.now() - r.startTime) / 1000;
+
+      if (res.done) {
+        r.done = true;
+        r.comparing = [];
+        r.swapping = [];
+        r.pivot = [];
+        r.sweepIdx = 0;
+        r.status = "Sorted";
+        if (mode === "compare") {
+          finishCount++;
+          const badge = document.getElementById(`rank${r.id}`);
+          badge.className = `rank-badge ${finishCount === 1 ? "first" : "second"}`;
+          badge.textContent = finishCount === 1 ? "1st Place" : "2nd Place";
+        }
+        updateMetricsUI(r);
+        drawRunner(r);
+        return true;
+      }
+
+      const v = res.value || {};
+      r.comparing = v.cmp || [];
+      r.swapping = v.swp || [];
+      r.pivot = v.pivot || [];
+      if (v.sorted) v.sorted.forEach(idx => r.sorted.add(idx));
+      if (v.cmp) r.comparisons++;
+      if (v.swp) {
+        r.writes++;
+        playTone(r.arr[v.swp[0]], arraySize);
+      } else if (v.cmp) {
+        playTone(r.arr[v.cmp[0]], arraySize);
+      }
+      if (v.msg) r.status = v.msg;
+
+      updateMetricsUI(r);
+      drawRunner(r);
+      return true;
+    }
+
+    function tick() {
+      if (!isPlaying) return;
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      const stepsPerTick = speed > 85 ? Math.ceil((speed - 80) / 4) : 1;
+      let anyActive = false;
+
+      for (let s = 0; s < stepsPerTick; s++) {
+        anyActive = false;
+        for (const r of activeRunners) {
+          if (stepRunner(r)) anyActive = true;
+        }
+        if (!anyActive) break;
+      }
+
+      if (!anyActive) {
+        stopLoop();
+        document.getElementById("playBtn").textContent = "Play";
+        return;
+      }
+
+      const delay = speed > 85 ? 16 : Math.max(12, Math.round(360 * Math.pow(1 - speed / 100, 1.8)));
+      animTimer = setTimeout(tick, delay);
+    }
+
+    function stopLoop() {
+      isPlaying = false;
+      if (animTimer) clearTimeout(animTimer);
+      animTimer = null;
+    }
+
+    // --- UI Bindings ---
+    function populateSelects() {
+      [0, 1].forEach(id => {
+        const sel = document.getElementById(`algoSelect${id}`);
+        Object.entries(ALGORITHMS).forEach(([key, meta]) => {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = meta.name;
+          if (key === runners[id].algoKey) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener("change", () => {
+          runners[id].algoKey = sel.value;
+          resetAll(false);
+        });
+      });
+    }
+
+    document.getElementById("modeToggle").addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      mode = btn.dataset.mode;
+      document.querySelectorAll("#modeToggle button").forEach(b => b.classList.toggle("active", b === btn));
+      const grid = document.getElementById("stageGrid");
+      const panel1 = document.getElementById("panel1");
+      grid.classList.toggle("compare", mode === "compare");
+      panel1.style.display = mode === "compare" ? "flex" : "none";
+      resetAll(false);
+    });
+
+    document.getElementById("styleToggle").addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      vizStyle = btn.dataset.style;
+      document.querySelectorAll("#styleToggle button").forEach(b => b.classList.toggle("active", b === btn));
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      activeRunners.forEach(drawRunner);
+    });
+
+    const sizeInput = document.getElementById("sizeInput");
+    const sizeSlider = document.getElementById("sizeSlider");
+
+    function applySize(val) {
+      const clamped = Math.max(5, Math.min(150, parseInt(val, 10) || 24));
+      arraySize = clamped;
+      sizeInput.value = clamped;
+      sizeSlider.value = clamped;
+      resetAll(true);
+    }
+
+    sizeSlider.addEventListener("input", e => applySize(e.target.value));
+    sizeInput.addEventListener("change", e => applySize(e.target.value));
+    sizeInput.addEventListener("keydown", e => { if (e.key === "Enter") applySize(e.target.value); });
+
+    document.getElementById("patternSelect").addEventListener("change", e => {
+      pattern = e.target.value;
+      resetAll(true);
+    });
+
+    document.getElementById("speedSlider").addEventListener("input", e => {
+      speed = parseInt(e.target.value, 10);
+    });
+
+    document.getElementById("playBtn").addEventListener("click", () => {
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      if (activeRunners.every(r => r.done && r.sweepIdx >= r.arr.length)) {
+        resetAll(false);
+      }
+      if (isPlaying) {
+        stopLoop();
+        document.getElementById("playBtn").textContent = "Play";
+      } else {
+        isPlaying = true;
+        document.getElementById("playBtn").textContent = "Pause";
+        tick();
+      }
+    });
+
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      stopLoop();
+      document.getElementById("playBtn").textContent = "Play";
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      activeRunners.forEach(stepRunner);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => resetAll(true));
+
+    document.getElementById("soundBtn").addEventListener("click", e => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = `Sound: ${soundEnabled ? "On" : "Off"}`;
+      e.target.classList.toggle("active-toggle", soundEnabled);
+    });
+
+    window.addEventListener("resize", () => {
+      const activeRunners = mode === "compare" ? runners : [runners[0]];
+      activeRunners.forEach(drawRunner);
+    });
+
+    populateSelects();
+    resetAll(true);
+  </script>
+</body>
+</html>
